@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: inventory-dashboard
+  profiles:
+    default: dev
+  datasource:
+    url: jdbc:mysql://localhost:3306/inventory_db?serverTimezone=UTC
+    username: inventory
+    password: password
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
