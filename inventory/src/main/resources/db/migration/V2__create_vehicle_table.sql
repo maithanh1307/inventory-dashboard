@@ -1,0 +1,23 @@
+CREATE TABLE vehicle (
+    id            BIGINT         NOT NULL AUTO_INCREMENT,
+    dealership_id BIGINT         NOT NULL,
+    vin           VARCHAR(17)    NOT NULL,
+    make          VARCHAR(50)    NOT NULL,
+    model         VARCHAR(50)    NOT NULL,
+    model_year    INT            NOT NULL,
+    trim_level    VARCHAR(50)    NULL,
+    colour        VARCHAR(30)    NULL,
+    price         DECIMAL(12, 2) NOT NULL,
+    currency      VARCHAR(3)     NOT NULL DEFAULT 'USD',
+    stock_in_date DATE           NOT NULL,
+    status        VARCHAR(20)    NOT NULL,
+    version       INT            NOT NULL DEFAULT 0,
+    created_at    DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at    DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    CONSTRAINT uk_vehicle_vin UNIQUE (vin),
+    CONSTRAINT fk_vehicle_dealership FOREIGN KEY (dealership_id) REFERENCES dealership (id),
+    CONSTRAINT chk_vehicle_vin_length CHECK (CHAR_LENGTH(vin) = 17),
+    CONSTRAINT chk_vehicle_price CHECK (price >= 0),
+    CONSTRAINT chk_vehicle_status CHECK (status IN ('IN_STOCK', 'RESERVED', 'IN_TRANSIT', 'SOLD'))
+) ENGINE = InnoDB;

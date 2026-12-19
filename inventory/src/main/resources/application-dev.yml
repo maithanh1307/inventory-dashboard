@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    password: ${DB_PASSWORD:password}
+  jpa:
+    show-sql: true
+
+logging:
+  level:
+    com.vehicle.inventory: DEBUG
+
+management:
+  endpoint:
+    health:
+      show-details: always
