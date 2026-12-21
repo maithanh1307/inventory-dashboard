@@ -1,0 +1,9 @@
+logging:
+  level:
+    root: INFO
+    com.vehicle.inventory: INFO
+
+management:
+  endpoint:
+    health:
+      show-details: never

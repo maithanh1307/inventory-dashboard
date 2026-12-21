@@ -1,0 +1,7 @@
+CREATE TABLE dealership (
+    id         BIGINT       NOT NULL AUTO_INCREMENT,
+    name       VARCHAR(150) NOT NULL,
+    timezone   VARCHAR(50)  NOT NULL DEFAULT 'UTC',
+    created_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id)
+) ENGINE = InnoDB;
