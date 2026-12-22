@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 
 @Entity
@@ -31,5 +32,9 @@ public class Dealership {
         this.name = name;
         this.timezone = timezone;
         this.createdAt = LocalDateTime.now(ZoneOffset.UTC);
+    }
+
+    public ZoneId zoneId() {
+        return ZoneId.of(timezone);
     }
 }

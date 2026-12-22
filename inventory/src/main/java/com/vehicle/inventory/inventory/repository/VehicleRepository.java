@@ -6,6 +6,7 @@ import com.vehicle.inventory.inventory.entity.VehicleStatus;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Collection;
@@ -19,4 +20,8 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
                                                 Pageable pageable);
 
     boolean existsByVin(String vin);
+
+    Page<Vehicle> findByDealershipIdAndStatus(Long dealershipId, VehicleStatus status, Pageable pageable);
+
+    Page<Vehicle> findAll(Specification<Vehicle> spec, Pageable pageable);
 }
