@@ -1,5 +1,6 @@
 package com.vehicle.inventory.inventory;
 
+import com.vehicle.inventory.actions.entity.ActionType;
 import com.vehicle.inventory.common.exception.InvalidFilterException;
 import com.vehicle.inventory.inventory.dto.VehicleFilterRequest;
 import org.junit.jupiter.api.Test;
@@ -42,5 +43,21 @@ class VehicleFilterRequestTest {
                 .isInstanceOf(InvalidFilterException.class);
         assertThatThrownBy(() -> new VehicleFilterRequest(null, null, null, -1, null))
                 .isInstanceOf(InvalidFilterException.class);
+    }
+
+    @Test
+    void actionTypeTogetherWithNoActionIsContradictory() {
+        assertThatThrownBy(() ->
+                new VehicleFilterRequest(null, null, null, null, null, ActionType.UNDER_REVIEW, false))
+                .isInstanceOf(InvalidFilterException.class)
+                .hasMessageContaining("hasAction");
+    }
+
+    @Test
+    void actionTypeWithHasActionTrueIsAllowed() {
+        VehicleFilterRequest filter =
+                new VehicleFilterRequest(null, null, null, null, null, ActionType.UNDER_REVIEW, true);
+
+        assertThat(filter.actionType()).isEqualTo(ActionType.UNDER_REVIEW);
     }
 }

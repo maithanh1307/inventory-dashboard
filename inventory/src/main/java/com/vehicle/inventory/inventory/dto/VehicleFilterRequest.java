@@ -1,5 +1,6 @@
 package com.vehicle.inventory.inventory.dto;
 
+import com.vehicle.inventory.actions.entity.ActionType;
 import com.vehicle.inventory.common.exception.InvalidFilterException;
 import jakarta.validation.constraints.Min;
 
@@ -8,7 +9,9 @@ public record VehicleFilterRequest(
         String model,
         Integer minAgeDays,
         Integer maxAgeDays,
-        Boolean aging) {
+        Boolean aging,
+        ActionType actionType,
+        Boolean hasAction) {
 
     public VehicleFilterRequest {
         make = blankToNull(make);
@@ -23,6 +26,14 @@ public record VehicleFilterRequest(
         if (minAgeDays != null && maxAgeDays != null && minAgeDays > maxAgeDays) {
             throw new InvalidFilterException("minAgeDays must not exceed maxAgeDays");
         }
+        if (actionType != null && Boolean.FALSE.equals(hasAction)) {
+            throw new InvalidFilterException("actionType cannot be combined with hasAction=false");
+        }
+    }
+
+    /** The Stage 4 form (no action filters), so existing callers keep working. */
+    public VehicleFilterRequest(String make, String model, Integer minAgeDays, Integer maxAgeDays, Boolean aging) {
+        this(make, model, minAgeDays, maxAgeDays, aging, null, null);
     }
 
     private static String blankToNull(String value) {
