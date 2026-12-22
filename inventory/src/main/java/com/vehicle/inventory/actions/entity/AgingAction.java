@@ -1,12 +1,16 @@
 package com.vehicle.inventory.actions.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
@@ -49,5 +53,8 @@ public class AgingAction {
         this.note = note;
         this.loggedBy = loggedBy;
         this.createdAt = LocalDateTime.now(ZoneOffset.UTC);
+    }
+
+    public AgingAction(Long vehicleId, @NotNull(message = "actionType is required") ActionType actionType, @Size(max = 500, message = "note must be at most 500 characters") String note, @NotBlank(message = "loggedBy is required") @Size(max = 100, message = "loggedBy must be at most 100 characters") String loggedBy, Instant now) {
     }
 }
