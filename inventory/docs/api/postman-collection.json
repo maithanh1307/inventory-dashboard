@@ -1,0 +1,507 @@
+{
+  "info": {
+    "name": "Intelligent Inventory Dashboard",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Scenario B API. Set baseUrl, dealerId (1 = Downtown Motors) and vehicleId (an aging vehicle id from the aging list)."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "dealerId",
+      "value": "1"
+    },
+    {
+      "key": "vehicleId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Inventory",
+      "item": [
+        {
+          "name": "List dealerships",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dealerships",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dealerships"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List inventory (default: oldest first)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dealerships/{{dealerId}}/vehicles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dealerships",
+                "{{dealerId}}",
+                "vehicles"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter by make and model",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dealerships/{{dealerId}}/vehicles?make=toyota&model=corolla",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dealerships",
+                "{{dealerId}}",
+                "vehicles"
+              ],
+              "query": [
+                {
+                  "key": "make",
+                  "value": "toyota"
+                },
+                {
+                  "key": "model",
+                  "value": "corolla"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter by age range",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dealerships/{{dealerId}}/vehicles?minAgeDays=100&maxAgeDays=200",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dealerships",
+                "{{dealerId}}",
+                "vehicles"
+              ],
+              "query": [
+                {
+                  "key": "minAgeDays",
+                  "value": "100"
+                },
+                {
+                  "key": "maxAgeDays",
+                  "value": "200"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Aging with no action yet",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dealerships/{{dealerId}}/vehicles?aging=true&hasAction=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dealerships",
+                "{{dealerId}}",
+                "vehicles"
+              ],
+              "query": [
+                {
+                  "key": "aging",
+                  "value": "true"
+                },
+                {
+                  "key": "hasAction",
+                  "value": "false"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Current action is UNDER_REVIEW",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dealerships/{{dealerId}}/vehicles?actionType=UNDER_REVIEW",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dealerships",
+                "{{dealerId}}",
+                "vehicles"
+              ],
+              "query": [
+                {
+                  "key": "actionType",
+                  "value": "UNDER_REVIEW"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sort by price, page 0",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dealerships/{{dealerId}}/vehicles?sort=price,desc&page=0&size=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dealerships",
+                "{{dealerId}}",
+                "vehicles"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "price,desc"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Vehicle detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dealerships/{{dealerId}}/vehicles/{{vehicleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dealerships",
+                "{{dealerId}}",
+                "vehicles",
+                "{{vehicleId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Summary (KPIs)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dealerships/{{dealerId}}/inventory/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dealerships",
+                "{{dealerId}}",
+                "inventory",
+                "summary"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter options",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dealerships/{{dealerId}}/inventory/filters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dealerships",
+                "{{dealerId}}",
+                "inventory",
+                "filters"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Aging stock",
+      "item": [
+        {
+          "name": "Aging stock (over 90 days)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dealerships/{{dealerId}}/vehicles/aging",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dealerships",
+                "{{dealerId}}",
+                "vehicles",
+                "aging"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Aging stock by make",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dealerships/{{dealerId}}/vehicles/aging?make=honda",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dealerships",
+                "{{dealerId}}",
+                "vehicles",
+                "aging"
+              ],
+              "query": [
+                {
+                  "key": "make",
+                  "value": "honda"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Actions",
+      "item": [
+        {
+          "name": "Log action (MANAGER)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Name",
+                "value": "alice"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "MANAGER"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dealerships/{{dealerId}}/vehicles/{{vehicleId}}/actions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dealerships",
+                "{{dealerId}}",
+                "vehicles",
+                "{{vehicleId}}",
+                "actions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actionType\": \"PRICE_REDUCTION_PLANNED\",\n  \"note\": \"Reduce price by 8% next week\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Log action without identity (expect 401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dealerships/{{dealerId}}/vehicles/{{vehicleId}}/actions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dealerships",
+                "{{dealerId}}",
+                "vehicles",
+                "{{vehicleId}}",
+                "actions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actionType\": \"UNDER_REVIEW\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Log action as VIEWER (expect 403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Name",
+                "value": "vera"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "VIEWER"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dealerships/{{dealerId}}/vehicles/{{vehicleId}}/actions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dealerships",
+                "{{dealerId}}",
+                "vehicles",
+                "{{vehicleId}}",
+                "actions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actionType\": \"UNDER_REVIEW\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Action history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dealerships/{{dealerId}}/vehicles/{{vehicleId}}/actions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dealerships",
+                "{{dealerId}}",
+                "vehicles",
+                "{{vehicleId}}",
+                "actions"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Operations",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/prometheus",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "prometheus"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

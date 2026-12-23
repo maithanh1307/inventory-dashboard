@@ -88,6 +88,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                                                              HttpStatusCode statusCode, WebRequest request) {
         if (body instanceof ProblemDetail problem) {
             addCorrelationId(problem);
+            if (problem.getProperties() == null || !problem.getProperties().containsKey("errorCode")) {
+                problem.setProperty("errorCode", ErrorCode.forStatus(statusCode).name());
+            }
         }
         return super.handleExceptionInternal(ex, body, headers, statusCode, request);
     }

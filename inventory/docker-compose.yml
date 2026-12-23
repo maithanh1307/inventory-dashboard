@@ -4,16 +4,16 @@ services:
     container_name: inventory-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: inventory_db
-      MYSQL_USER: inventory
-      MYSQL_PASSWORD: password
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
       TZ: UTC
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
     ports:
-      - "3306:3306"
+      - "${DB_PORT:-3306}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -22,6 +22,27 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+
+  app:
+    build: .
+    image: inventory-dashboard:latest
+    container_name: inventory-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy      # start only when MySQL accepts connections (EC-23)
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_HOST: mysql                    # the service name on the Compose network
+      DB_PORT: "3306"                   # container port, not the published host port
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      SERVER_PORT: "8080"
+      AGING_THRESHOLD_DAYS: ${AGING_THRESHOLD_DAYS:-90}
+      PAGE_MAX_SIZE: ${PAGE_MAX_SIZE:-100}
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
 
 volumes:
   mysql_data:
