@@ -12,11 +12,14 @@ import com.vehicle.inventory.common.config.AgingProperties;
 import com.vehicle.inventory.common.exception.BusinessRuleViolationException;
 import com.vehicle.inventory.common.exception.ConflictException;
 import com.vehicle.inventory.common.exception.ResourceNotFoundException;
+import com.vehicle.inventory.common.metrics.InventoryMetrics;
 import com.vehicle.inventory.dealership.entity.Dealership;
 import com.vehicle.inventory.dealership.service.DealershipService;
 import com.vehicle.inventory.inventory.entity.Vehicle;
 import com.vehicle.inventory.inventory.entity.VehicleStatus;
 import com.vehicle.inventory.inventory.repository.VehicleRepository;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,6 +44,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+
 @ExtendWith(MockitoExtension.class)
 class AgingActionServiceTest {
 
@@ -55,13 +59,15 @@ class AgingActionServiceTest {
     @Mock
     private AgingActionRepository actionRepository;
 
+    private final MeterRegistry registry = new SimpleMeterRegistry();
     private AgingActionService service;
 
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-12-21T12:00:00Z"), ZoneOffset.UTC);
-        service = new AgingActionService(dealershipService, vehicleRepository, actionRepository,
-                new AgingPolicy(new AgingProperties(90), clock));
+        AgingPolicy policy = new AgingPolicy(new AgingProperties(90), clock);
+        InventoryMetrics metrics = new InventoryMetrics(registry, vehicleRepository, policy, clock);
+        service = new AgingActionService(dealershipService, vehicleRepository, actionRepository, policy, metrics);
     }
 
     private Vehicle vehicle(int ageInDays, VehicleStatus status) {
@@ -75,37 +81,69 @@ class AgingActionServiceTest {
         when(dealershipService.getById(DEALER_ID)).thenReturn(new Dealership("Test", "UTC"));
     }
 
-    private void givenVehicle(Vehicle vehicle) {
+    /** logAction uses the lookup with the optimistic lock. */
+    private void givenVehicleForLogging(Vehicle vehicle) {
+        when(vehicleRepository.findForActionByIdAndDealershipId(VEHICLE_ID, DEALER_ID)).thenReturn(Optional.of(vehicle));
+    }
+
+    /** The history endpoints use the plain lookup. */
+    private void givenVehicleForReading(Vehicle vehicle) {
         when(vehicleRepository.findByIdAndDealershipId(VEHICLE_ID, DEALER_ID)).thenReturn(Optional.of(vehicle));
     }
 
     private LogActionRequest request(String note) {
-        return new LogActionRequest(ActionType.PRICE_REDUCTION_PLANNED, note, "  manager  ");
+        return new LogActionRequest(ActionType.PRICE_REDUCTION_PLANNED, note);
+    }
+
+    private double loggedCount(ActionType type) {
+        return registry.get("inventory.actions.logged").tag("actionType", type.name()).counter().count();
     }
 
     // ---------- logAction ----------
 
     @Test
-    void logsAnActionForAnAgingVehicle() {
+    void logsAnActionForAnAgingVehicleAndRecordsWhoLoggedIt() {
         givenDealership();
-        givenVehicle(vehicle(91, VehicleStatus.IN_STOCK));
+        givenVehicleForLogging(vehicle(91, VehicleStatus.IN_STOCK));
         when(actionRepository.save(any(AgingAction.class))).thenAnswer(call -> call.getArgument(0));
 
-        ActionResponse response = service.logAction(DEALER_ID, VEHICLE_ID, request("cut 8%"));
+        ActionResponse response = service.logAction(DEALER_ID, VEHICLE_ID, request("cut 8%"), "alice");
 
         assertThat(response.vehicleId()).isEqualTo(VEHICLE_ID);
         assertThat(response.actionType()).isEqualTo(ActionType.PRICE_REDUCTION_PLANNED);
         assertThat(response.note()).isEqualTo("cut 8%");
-        assertThat(response.loggedBy()).isEqualTo("manager");
+        assertThat(response.loggedBy()).isEqualTo("alice");
         verify(actionRepository).save(any(AgingAction.class));
+    }
+
+    @Test
+    void aSuccessfullyLoggedActionIsCounted() {
+        givenDealership();
+        givenVehicleForLogging(vehicle(120, VehicleStatus.IN_STOCK));
+        when(actionRepository.save(any(AgingAction.class))).thenAnswer(call -> call.getArgument(0));
+
+        service.logAction(DEALER_ID, VEHICLE_ID, request(null), "alice");
+
+        assertThat(loggedCount(ActionType.PRICE_REDUCTION_PLANNED)).isEqualTo(1.0);
+    }
+
+    @Test
+    void aRejectedActionIsNotCounted() {
+        givenDealership();
+        givenVehicleForLogging(vehicle(5, VehicleStatus.IN_STOCK));
+
+        assertThatThrownBy(() -> service.logAction(DEALER_ID, VEHICLE_ID, request(null), "alice"))
+                .isInstanceOf(BusinessRuleViolationException.class);
+
+        assertThat(registry.find("inventory.actions.logged").counter()).isNull();
     }
 
     @Test
     void rejectsAVehicleThatIsExactlyNinetyDaysOld() {
         givenDealership();
-        givenVehicle(vehicle(90, VehicleStatus.IN_STOCK));
+        givenVehicleForLogging(vehicle(90, VehicleStatus.IN_STOCK));
 
-        assertThatThrownBy(() -> service.logAction(DEALER_ID, VEHICLE_ID, request(null)))
+        assertThatThrownBy(() -> service.logAction(DEALER_ID, VEHICLE_ID, request(null), "alice"))
                 .isInstanceOf(BusinessRuleViolationException.class);
         verify(actionRepository, never()).save(any());
     }
@@ -113,9 +151,9 @@ class AgingActionServiceTest {
     @Test
     void rejectsAFreshVehicle() {
         givenDealership();
-        givenVehicle(vehicle(5, VehicleStatus.IN_STOCK));
+        givenVehicleForLogging(vehicle(5, VehicleStatus.IN_STOCK));
 
-        assertThatThrownBy(() -> service.logAction(DEALER_ID, VEHICLE_ID, request(null)))
+        assertThatThrownBy(() -> service.logAction(DEALER_ID, VEHICLE_ID, request(null), "alice"))
                 .isInstanceOf(BusinessRuleViolationException.class);
         verify(actionRepository, never()).save(any());
     }
@@ -123,9 +161,9 @@ class AgingActionServiceTest {
     @Test
     void rejectsASoldVehicleEvenWhenItIsOld() {
         givenDealership();
-        givenVehicle(vehicle(300, VehicleStatus.SOLD));
+        givenVehicleForLogging(vehicle(300, VehicleStatus.SOLD));
 
-        assertThatThrownBy(() -> service.logAction(DEALER_ID, VEHICLE_ID, request(null)))
+        assertThatThrownBy(() -> service.logAction(DEALER_ID, VEHICLE_ID, request(null), "alice"))
                 .isInstanceOf(ConflictException.class);
         verify(actionRepository, never()).save(any());
     }
@@ -133,9 +171,9 @@ class AgingActionServiceTest {
     @Test
     void unknownVehicleOrVehicleOfAnotherDealershipIsNotFound() {
         givenDealership();
-        when(vehicleRepository.findByIdAndDealershipId(VEHICLE_ID, DEALER_ID)).thenReturn(Optional.empty());
+        when(vehicleRepository.findForActionByIdAndDealershipId(VEHICLE_ID, DEALER_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.logAction(DEALER_ID, VEHICLE_ID, request(null)))
+        assertThatThrownBy(() -> service.logAction(DEALER_ID, VEHICLE_ID, request(null), "alice"))
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(actionRepository, never()).save(any());
     }
@@ -144,7 +182,7 @@ class AgingActionServiceTest {
     void unknownDealershipIsNotFoundAndNothingElseIsTouched() {
         when(dealershipService.getById(DEALER_ID)).thenThrow(new ResourceNotFoundException("Dealership 1 not found"));
 
-        assertThatThrownBy(() -> service.logAction(DEALER_ID, VEHICLE_ID, request(null)))
+        assertThatThrownBy(() -> service.logAction(DEALER_ID, VEHICLE_ID, request(null), "alice"))
                 .isInstanceOf(ResourceNotFoundException.class);
         verifyNoInteractions(vehicleRepository, actionRepository);
     }
@@ -152,10 +190,10 @@ class AgingActionServiceTest {
     @Test
     void blankNoteIsStoredAsNull() {
         givenDealership();
-        givenVehicle(vehicle(120, VehicleStatus.IN_STOCK));
+        givenVehicleForLogging(vehicle(120, VehicleStatus.IN_STOCK));
         when(actionRepository.save(any(AgingAction.class))).thenAnswer(call -> call.getArgument(0));
 
-        service.logAction(DEALER_ID, VEHICLE_ID, request("   "));
+        service.logAction(DEALER_ID, VEHICLE_ID, request("   "), "alice");
 
         ArgumentCaptor<AgingAction> saved = ArgumentCaptor.forClass(AgingAction.class);
         verify(actionRepository).save(saved.capture());
@@ -167,7 +205,7 @@ class AgingActionServiceTest {
     @Test
     void historyIsReturnedInTheOrderTheRepositoryGivesIt() {
         givenDealership();
-        givenVehicle(vehicle(120, VehicleStatus.IN_STOCK));
+        givenVehicleForReading(vehicle(120, VehicleStatus.IN_STOCK));
         AgingAction newer = new AgingAction(VEHICLE_ID, ActionType.PRICE_REDUCED, "newer", "manager");
         AgingAction older = new AgingAction(VEHICLE_ID, ActionType.UNDER_REVIEW, "older", "manager");
         when(actionRepository.findByVehicleIdOrderByCreatedAtDescIdDesc(VEHICLE_ID))
