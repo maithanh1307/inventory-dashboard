@@ -1,0 +1,26 @@
+# Optional: Prometheus + Grafana on top of the base stack.
+#   docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d --build
+services:
+  Prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: inventory-prometheus
+    restart: unless-stopped
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - app
+
+  Grafana:
+    image: grafana/grafana:11.6.0
+    container_name: inventory-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - Prometheus

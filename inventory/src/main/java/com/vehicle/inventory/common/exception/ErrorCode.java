@@ -1,6 +1,7 @@
 package com.vehicle.inventory.common.exception;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 
 public enum ErrorCode {
 
@@ -28,5 +29,11 @@ public enum ErrorCode {
 
     public String getTitle() {
         return title;
+    }
+
+    public static ErrorCode forStatus(HttpStatusCode status) {
+        if (status.value() == 404) return NOT_FOUND;
+        if (status.is5xxServerError()) return INTERNAL_ERROR;
+        return INVALID_REQUEST;
     }
 }
