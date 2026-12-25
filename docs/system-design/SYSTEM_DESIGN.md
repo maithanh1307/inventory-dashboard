@@ -1,4 +1,4 @@
-# System Design Document: Intelligent Inventory Dashboard (Scenario B)
+# System Design Document: Intelligent Inventory Dashboard 
 
 ## 1. Purpose and scope
 
@@ -6,7 +6,7 @@ Dealerships lose money on vehicles that sit unsold (financing cost, depreciation
 gives a dealership manager a live view of vehicle stock, highlights **aging stock** (in inventory for more than 90 days) and lets the manager
 **record what is being done** about each aging vehicle.
 
-Requirements from the assessment (Scenario B):
+Requirements from the assessment:
 
 1. **Inventory visualization**: a filterable list of a dealership's vehicles (make, model, age).
 2. **Aging stock identification**: automatically find and prominently show vehicles older than 90 days.
