@@ -4,9 +4,6 @@ A REST API that gives dealership managers a real-time overview of their vehicle 
 (in inventory for more than 90 days) and lets managers **log and persist an action** for each aging vehicle
 (for example "Price Reduction Planned").
 
-Built for the Keyloop technical assessment, **Scenario B: The Intelligent Inventory Dashboard** (domain: Supply).
-I chose the **backend**; the client is stubbed with Swagger UI, cURL and a Postman collection.
-
 | Document | Location |
 |----------|----------|
 | System Design Document | [`docs/system-design/SYSTEM_DESIGN.md`](docs/system-design/SYSTEM_DESIGN.md) |
